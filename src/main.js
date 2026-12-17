@@ -2057,7 +2057,18 @@ async function populateFileList(dirPath, activeFileName) {
   if (!fileList) return;
 
   if (!dirPath) {
-    fileList.innerHTML = '<div style="padding: 15px; color: var(--text-secondary, #666); text-align: center; font-size: 13px;">请打开文件或文件夹以显示列表</div>';
+    fileList.innerHTML = `
+      <div class="file-list__empty">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"></path>
+        </svg>
+        <div class="file-list__empty-title">还没有打开文件夹</div>
+        <div class="file-list__empty-hint">打开一个文件夹，文件会显示在这里</div>
+        <button type="button" class="file-list__empty-btn" id="emptyOpenFolderBtn">打开文件夹</button>
+      </div>`;
+    document.getElementById('emptyOpenFolderBtn')?.addEventListener('click', () => {
+      document.getElementById('btnOpenFolder')?.click();
+    });
     if (sidebarFolder) sidebarFolder.style.display = 'none';
     return;
   }
@@ -2210,6 +2221,7 @@ function initVditor() {
         // 初始标签在会话恢复后再创建；此处编辑器已带默认内容。
         // Vditor 渲染完成后才能找到 .vditor-outline，在此时初始化拖动条
         initOutlineResizer();
+        initOutlineActiveTracking();
         resolve();
       }
     });
@@ -2220,6 +2232,63 @@ function syncOutlineResizerVisibility(outlineEl, resizerEl) {
   if (!outlineEl || !resizerEl) return;
   const isVisible = getComputedStyle(outlineEl).display !== 'none';
   resizerEl.style.display = isVisible ? 'block' : 'none';
+  // 让悬浮元素（如查找栏）避开大纲宽度
+  const mainEl = document.querySelector('.main');
+  if (mainEl) {
+    const width = isVisible ? Math.round(outlineEl.getBoundingClientRect().width) : 0;
+    mainEl.style.setProperty('--outline-live-width', `${width}px`);
+  }
+}
+
+/**
+ * 大纲当前标题高亮：随编辑区滚动高亮最近的标题
+ */
+function initOutlineActiveTracking() {
+  const container = document.getElementById('vditor-container');
+  if (!container) return;
+  let ticking = false;
+
+  const update = () => {
+    ticking = false;
+    const outlineSpans = Array.from(document.querySelectorAll('.vditor-outline li > span[data-target-id]'));
+    if (!outlineSpans.length) return;
+
+    const scroller = Array.from(container.querySelectorAll('.vditor-ir .vditor-reset, .vditor-sv.vditor-reset, .vditor-preview .vditor-reset'))
+      .find((el) => el.clientHeight > 0);
+    if (!scroller) return;
+
+    const scrollerRect = scroller.getBoundingClientRect();
+    const viewTop = scroller.scrollTop + 120;
+    let current = outlineSpans[0];
+
+    for (const span of outlineSpans) {
+      const targetId = span.getAttribute('data-target-id');
+      const heading = targetId ? container.querySelector(`[id="${CSS.escape(targetId)}"]`) : null;
+      if (!heading) continue;
+      const offset = heading.getBoundingClientRect().top - scrollerRect.top + scroller.scrollTop;
+      if (offset <= viewTop) current = span;
+      else break;
+    }
+
+    outlineSpans.forEach((span) => span.classList.toggle('is-current', span === current));
+  };
+
+  const schedule = () => {
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(update);
+  };
+
+  container.addEventListener('scroll', schedule, true);
+  document.addEventListener('click', (e) => {
+    if (e.target.closest?.('.vditor-outline')) setTimeout(schedule, 140);
+  });
+  const outlineContent = document.querySelector('.vditor-outline__content');
+  if (outlineContent) {
+    new MutationObserver(schedule).observe(outlineContent, { childList: true, subtree: true });
+  }
+  setTimeout(update, 200);
+  update();
 }
 
 // 设置事件监听器
@@ -2388,7 +2457,7 @@ async function setupFileDrop() {
 
 const WINDOW_STATE_KEY = 'markedit-window-v1';
 const SETTINGS_KEY = 'markedit-settings-v1';
-let appSettings = { autosave: true, theme: 'system', fontSize: 13, uiFontSize: 13 };
+let appSettings = { autosave: true, theme: 'system', fontSize: 16, uiFontSize: 13 };
 let windowStateTimer = null;
 
 /** 记住并恢复窗口位置、大小与最大化状态。 */
@@ -3402,7 +3471,7 @@ function setupEventListeners() {
     applyThemePreference(appSettings.theme);
   });
   document.getElementById('settingFontSize')?.addEventListener('change', (event) => {
-    appSettings.fontSize = Math.max(12, Math.min(22, Number(event.target.value) || 13));
+    appSettings.fontSize = Math.max(12, Math.min(22, Number(event.target.value) || 16));
     saveAppSettings();
     applyEditorFontSize();
   });
@@ -3453,7 +3522,7 @@ function setupEventListeners() {
 
         // 如果显示，确保宽度正确（恢复最后一次记录的宽度）
         if (nextDisplay === 'block') {
-          const savedWidth = localStorage.getItem('markedit-outline-width') || '260px';
+          const savedWidth = localStorage.getItem('markedit-outline-width') || '224px';
           outlineEl.style.width = savedWidth;
         }
 
@@ -3544,6 +3613,7 @@ function initOutlineResizer() {
       const widthStr = `${newWidth}px`;
       outline.style.width = widthStr;
       localStorage.setItem('markedit-outline-width', widthStr);
+      syncOutlineResizerVisibility(outline, resizer);
     }
   });
 
@@ -3573,7 +3643,7 @@ function loadAppSettings() {
   appSettings.theme = ['system', 'light', 'dark'].includes(appSettings.theme)
     ? appSettings.theme
     : 'system';
-  appSettings.fontSize = Math.max(12, Math.min(22, Number(appSettings.fontSize) || 13));
+  appSettings.fontSize = Math.max(12, Math.min(22, Number(appSettings.fontSize) || 16));
   appSettings.uiFontSize = Math.max(12, Math.min(18, Number(appSettings.uiFontSize) || 13));
 }
 
@@ -3755,6 +3825,12 @@ function updateStatus(message) {
   const statusText = document.getElementById('statusText');
   if (statusText) {
     statusText.textContent = message;
+    const tone = /失败|错误|不支持|无法/.test(message)
+      ? 'danger'
+      : /已保存|成功|已就绪/.test(message)
+        ? 'success'
+        : '';
+    statusText.dataset.tone = tone;
   }
   console.log('📢', message);
 }

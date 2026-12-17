@@ -53,7 +53,7 @@
     <!-- Sidebar -->
     <aside class="sidebar" id="sidebar">
       <div class="sidebar-header">
-        <span class="sidebar-title">工作区</span>
+        <span class="sidebar-title">文件</span>
         <div class="sidebar-actions">
           <button id="btnOpenFolder" class="sidebar-icon-btn" title="打开文件夹" aria-label="打开文件夹">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
@@ -87,6 +87,14 @@
 
     <!-- Main Content -->
     <main class="main">
+      <!-- Document Tabs -->
+      <div id="documentTabs" class="doc-tabs" hidden>
+        <div id="tabList" class="doc-tabs__list"></div>
+        <button id="tabOverflowBtn" class="doc-tabs__overflow" type="button" title="显示全部标签页" aria-label="显示全部标签页" hidden>⌄</button>
+        <button id="tabNewBtn" class="doc-tabs__new" type="button" title="新建标签页" aria-label="新建标签页">+</button>
+        <div id="tabOverflowMenu" class="tab-overflow-menu" hidden></div>
+      </div>
+
       <!-- Toolbar -->
       <div class="toolbar">
         <button class="toolbar-btn" id="btnToggleSidebar" title="切换侧边栏">
@@ -178,14 +186,6 @@
             </svg>
           </button>
         </div>
-      </div>
-
-      <!-- Document Tabs -->
-      <div id="documentTabs" class="doc-tabs" hidden>
-        <div id="tabList" class="doc-tabs__list"></div>
-        <button id="tabOverflowBtn" class="doc-tabs__overflow" type="button" title="显示全部标签页" aria-label="显示全部标签页" hidden>⌄</button>
-        <button id="tabNewBtn" class="doc-tabs__new" type="button" title="新建标签页" aria-label="新建标签页">+</button>
-        <div id="tabOverflowMenu" class="tab-overflow-menu" hidden></div>
       </div>
 
       <!-- Find / Replace -->
@@ -282,7 +282,7 @@
               <line x1="4" y1="13" x2="20" y2="13"></line>
               <line x1="4" y1="19" x2="12" y2="19"></line>
             </svg>
-            字数: <strong id="wordCount">0</strong>
+            字数 <strong id="wordCount">0</strong>
           </span>
           <span class="status-item" title="文档段落数">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -291,7 +291,7 @@
               <line x1="21" y1="14" x2="3" y2="14"></line>
               <line x1="21" y1="18" x2="3" y2="18"></line>
             </svg>
-            段落: <strong id="paraCount">0</strong>
+            段落 <strong id="paraCount">0</strong>
           </span>
           <span class="status-item" id="statusLanguage" title="文件语言">Markdown</span>
         </div>
@@ -398,7 +398,7 @@
     <div class="quick-open__dialog" role="dialog" aria-label="快速打开">
       <input id="quickOpenInput" class="quick-open__input" type="text" placeholder="搜索文件、标签页，或输入 > 执行命令…" autocomplete="off" />
       <div id="quickOpenList" class="quick-open__list"></div>
-      <div class="quick-open__hint">↑↓ 选择 · Enter 打开 · > 命令 · Esc 关闭</div>
+      <div class="quick-open__hint"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd>Enter</kbd> 打开</span><span><kbd>&gt;</kbd> 命令</span><span><kbd>Esc</kbd> 关闭</span></div>
     </div>
   </div>
 
